@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Quản lý vé người dùng</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background-color: #eef2f7;
+      font-size: 16px;
+    }
+    .page-header {
+      background: linear-gradient(90deg, #007BFF, #00c3ff);
+      color: white;
+      padding: 25px;
+      text-align: center;
+      border-bottom: 6px solid #0056b3;
+    }
+    .page-header h1 {
+      margin: 0;
+      font-size: 32px;
+      font-weight: bold;
+      border: 3px solid white;
+      display: inline-block;
+      padding: 12px 25px;
+      border-radius: 10px;
+      letter-spacing: 1px;
+    }
+    .back-btn {
+      display: inline-block;
+      margin: 20px;
+      padding: 12px 20px;
+      background-color: #ff9800;
+      color: white;
+      font-weight: bold;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 16px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .back-btn:hover {
+      background-color: #e68900;
+    }
+    .filter-container {
+      background: white;
+      padding: 15px;
+      margin: 0 auto 20px;
+      max-width: 950px;
+      border-radius: 10px;
+      box-shadow: 0px 3px 8px rgba(0,0,0,0.15);
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    select {
+      flex: 1 1 calc(33.333% - 10px);
+      padding: 10px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      font-size: 15px;
+      background-color: #f9f9f9;
+      font-weight: bold;
+    }
+    .movie-section {
+      margin: 20px auto;
+      width: 90%;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0px 3px 8px rgba(0,0,0,0.15);
+    }
+    .movie-title {
+      background-color: #007BFF;
+      color: white;
+      padding: 12px;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background-color: #00aaff;
+      color: white;
+      font-weight: bold;
+    }
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+    .delete-btn {
+      padding: 6px 12px;
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .delete-btn:hover {
+      background-color: #c82333;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <h1>Quản lý vé người dùng</h1>
+  </div>
+
+  <a href="dashboard-nhanvien.html" class="back-btn">⬅ Quay lại trang chủ</a>
+
+  <!-- Bộ lọc -->
+  <div class="filter-container">
+    <select id="filterMovie">
+      <option value="">-- Chọn phim --</option>
+    </select>
+    <select id="filterRoom">
+      <option value="">-- Chọn phòng --</option>
+    </select>
+    <select id="filterShowtime">
+      <option value="">-- Chọn giờ chiếu --</option>
+    </select>
+  </div>
+
+  <!-- Danh sách vé -->
+  <div id="ticketContainer"></div>
+
+<script>
+const API_TEMPLATES = 'http://localhost:2802/api/templates';
+const API_MOVIES = 'http://localhost:2802/api/movies';
+const API_ROOMS = 'http://localhost:2802/api/rooms';
+const API_SHOWTIMES = 'http://localhost:2802/api/showtimes';
+
+let tickets = [];
+let movies = [];
+let rooms = [];
+let showtimes = [];
+
+// Load dữ liệu filter
+async function loadFilters() {
+  movies = await (await fetch(API_MOVIES)).json();
+  rooms = await (await fetch(API_ROOMS)).json();
+  showtimes = await (await fetch(API_SHOWTIMES)).json();
+
+  const movieSelect = document.getElementById('filterMovie');
+  movies.forEach(m => {
+    movieSelect.innerHTML += `<option value="${m.id}">${m.name}</option>`;
+  });
+}
+
+// Load vé
+async function loadTickets() {
+  tickets = await (await fetch(API_TEMPLATES)).json();
+  renderTickets();
+}
+
+// Render vé
+function renderTickets() {
+  const movieFilter = document.getElementById('filterMovie').value;
+  const roomFilter = document.getElementById('filterRoom').value;
+  const timeFilter = document.getElementById('filterShowtime').value;
+
+  const container = document.getElementById('ticketContainer');
+  container.innerHTML = '';
+
+  let filtered = tickets.filter(t => {
+    return (!movieFilter || String(t.movieId) === movieFilter) &&
+           (!roomFilter || String(t.roomId) === roomFilter) &&
+           (!timeFilter || String(t.showtimeId) === timeFilter);
+  });
+
+  const grouped = {};
+  filtered.forEach(t => {
+    if (!grouped[t.movieName]) grouped[t.movieName] = [];
+    grouped[t.movieName].push(t);
+  });
+
+  Object.keys(grouped).forEach(movieName => {
+    let section = document.createElement('div');
+    section.className = 'movie-section';
+    section.innerHTML = `<div class="movie-title">${movieName}</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Khách hàng</th>
+            <th>Phòng</th>
+            <th>Ngày</th>
+            <th>Giờ</th>
+            <th>Ghế</th>
+            <th>Giá</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${grouped[movieName].map(ticket => `
+            <tr>
+              <td>${ticket.customerName}</td>
+              <td>${ticket.roomName}</td>
+              <td>${ticket.date}</td>
+              <td>${ticket.startTime}</td>
+              <td>${ticket.seats.join(', ')}</td>
+              <td>${ticket.price}</td>
+              <td>
+                <button class="delete-btn" onclick="deleteTicket(${ticket.id})">Xóa</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+    container.appendChild(section);
+  });
+}
+
+// Xóa vé
+async function deleteTicket(id) {
+  if (confirm('Xóa vé này?')) {
+    await fetch(`${API_TEMPLATES}/${id}`, { method: 'DELETE' });
+    loadTickets();
+  }
+}
+
+// Event filter
+document.getElementById('filterMovie').addEventListener('change', () => {
+  const movieId = document.getElementById('filterMovie').value;
+  const roomSelect = document.getElementById('filterRoom');
+  const timeSelect = document.getElementById('filterShowtime');
+
+  roomSelect.innerHTML = '<option value="">-- Chọn phòng --</option>';
+  timeSelect.innerHTML = '<option value="">-- Chọn giờ chiếu --</option>';
+
+  if (movieId) {
+    const relatedShowtimes = showtimes.filter(s => String(s.movieId) === movieId);
+    const relatedRoomIds = [...new Set(relatedShowtimes.map(s => s.roomId))];
+    relatedRoomIds.forEach(rid => {
+      const room = rooms.find(r => String(r.roomId) === String(rid));
+      if (room) roomSelect.innerHTML += `<option value="${room.roomId}">${room.roomName}</option>`;
+    });
+  }
+  renderTickets();
+});
+
+document.getElementById('filterRoom').addEventListener('change', () => {
+  const movieId = document.getElementById('filterMovie').value;
+  const roomId = document.getElementById('filterRoom').value;
+  const timeSelect = document.getElementById('filterShowtime');
+
+  timeSelect.innerHTML = '<option value="">-- Chọn giờ chiếu --</option>';
+
+  if (movieId && roomId) {
+    const relatedTimes = showtimes.filter(s => String(s.movieId) === movieId && String(s.roomId) === roomId);
+    relatedTimes.forEach(st => {
+      timeSelect.innerHTML += `<option value="${st.id}">${st.startTime}</option>`;
+    });
+  }
+  renderTickets();
+});
+
+document.getElementById('filterShowtime').addEventListener('change', renderTickets);
+
+// Khởi tạo
+loadFilters();
+loadTickets();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Xóa phim</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+      color: #333;
+    }
+
+    header {
+      background: #283593;
+      color: white;
+      padding: 30px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 36px;
+      text-shadow: 0 0 6px #0ff;
+    }
+
+    .container {
+      background: #ffffffd9;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 20px #999;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      font-weight: bold;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 16px;
+    }
+
+    button {
+      background-color: #00796b;
+      color: white;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+      width: 100%;
+    }
+
+    button:hover {
+      background-color: #004d40;
+    }
+
+    .back-btn {
+      background-color: #bdbdbd;
+      color: #000;
+      margin-top: 10px;
+    }
+
+    .back-btn:hover {
+      background-color: #888;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>XÓA PHIM</h1>
+  </header>
+
+  <div class="container">
+    <form id="formDeleteMovie">
+      <label for="movieId">Chọn ID phim cần xóa:</label>
+      <select id="movieId" required>
+        <option value="">-- Chọn phim --</option>
+      </select>
+
+      <label for="deleteDate">Chọn ngày xóa phim:</label>
+      <input type="date" id="deleteDate" required />
+
+      <label for="deleteReason">Lý do xóa phim:</label>
+      <textarea id="deleteReason" rows="4" placeholder="Nhập lý do xóa phim..." required></textarea>
+
+      <button type="submit">Xóa phim</button>
+    </form>
+
+    <button class="back-btn" onclick="window.location.href='dashboard-nhanvien.html'">Quay về trang chủ</button>
+  </div>
+
+  <script>
+    const movieIdSelect = document.getElementById('movieId');
+    let movies = [];
+
+    // Load danh sách phim
+    async function loadMovies() {
+      try {
+        const res = await fetch('http://localhost:2802/movies.json');
+        movies = await res.json();
+
+        movies.forEach(movie => {
+          const option = document.createElement('option');
+          option.value = movie.id;
+          option.textContent = `${movie.id} - ${movie.name}`;
+          movieIdSelect.appendChild(option);
+        });
+      } catch (err) {
+        alert('🚫 Không thể tải danh sách phim!');
+        console.error(err);
+      }
+    }
+
+    // Sự kiện xóa phim
+    document.getElementById('formDeleteMovie').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const movieId = Number(document.getElementById('movieId').value);
+      const deleteDate = document.getElementById('deleteDate').value;
+      const reason = document.getElementById('deleteReason').value;
+
+      if (!confirm('❓ Xác nhận xóa phim?')) return;
+
+      try {
+        const res = await fetch(`http://localhost:2802/api/movies/${movieId}`, {
+          method: 'DELETE'
+        });
+
+        if (res.status === 200) {
+          alert(`✅ Đã xóa phim thành công!\nNgày xóa: ${deleteDate}\nLý do: ${reason}`);
+          e.target.reset();
+        } else {
+          const result = await res.json();
+          alert('❌ ' + result.message);
+        }
+      } catch (err) {
+        alert('🚫 Lỗi kết nối tới server!');
+        console.error(err);
+      }
+    });
+
+    // Gọi hàm load phim khi trang mở
+    loadMovies();
+  </script>
+</body>
+</html>

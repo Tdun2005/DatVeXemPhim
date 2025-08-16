@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Đặt vé phim</title>
+<style>
+  body { background-color: #121212; color: white; font-family: Arial, sans-serif; margin: 0; padding: 0; text-align: center; }
+  h1 { margin: 20px auto; padding: 10px; border: 2px solid #00bfff; display: inline-block; border-radius: 8px; }
+  .form-container { max-width: 800px; margin: 30px auto; background-color: rgba(255,255,255,0.05); padding: 20px; border-radius: 8px; text-align: left; }
+  label { display: block; margin-top: 10px; font-weight: bold; }
+  select, input { width: 100%; padding: 8px; margin-top: 5px; border-radius: 5px; border: 1px solid #00bfff; background-color: #1e1e1e; color: white; }
+  .info-box { margin-top: 10px; padding: 10px; border-left: 3px solid #00bfff; background-color: #1e1e1e; font-size: 14px; }
+  button { margin-top: 15px; padding: 10px 20px; background-color: #00bfff; border: none; border-radius: 5px; cursor: pointer; color: white; font-weight: bold; }
+  button:hover { background-color: #009acd; }
+  #message { margin-top: 10px; font-weight: bold; }
+  .seat-map { margin-top: 20px; text-align: center; }
+  .screen { background: #000; color: white; padding: 8px; border-radius: 5px; width: 60%; margin: 10px auto; }
+  .row { display: flex; justify-content: center; margin-bottom: 10px; position: relative; }
+  .row-label { position: absolute; left: -30px; font-weight: bold; font-size: 18px; top: 4px; }
+  .seat { width: 30px; height: 30px; background: #ccc; margin: 3px; border-radius: 4px; cursor: pointer; }
+  .seat.selected { background: #00bfff; }
+  .seat.booked { background: red; cursor: not-allowed; }
+  .number-row { display: flex; justify-content: center; margin-top: 4px; margin-bottom: 15px; }
+  .number-row span { width: 30px; text-align: center; font-weight: bold; margin: 3px; }
+  .legend { margin-top: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>ĐẶT VÉ PHIM</h1>
+
+<div class="form-container">
+  <label for="customerName">Tên khách hàng:</label>
+  <input type="text" id="customerName" placeholder="Nhập tên của bạn">
+
+  <label for="movieSelect">Chọn phim:</label>
+  <select id="movieSelect">
+    <option value="">-- Chọn phim --</option>
+  </select>
+  <div id="movieInfo" class="info-box" style="display:none;"></div>
+
+  <label for="showtimeSelect">Chọn giờ chiếu:</label>
+  <select id="showtimeSelect">
+    <option value="">-- Chọn giờ chiếu --</option>
+  </select>
+  <div id="showtimeInfo" class="info-box" style="display:none;"></div>
+
+  <div id="roomInfo" class="info-box" style="display:none;"></div>
+
+  <div id="seatMapContainer" style="display:none;">
+    <h3>Sơ đồ ghế</h3>
+    <div id="seatMap" class="seat-map"></div>
+    <div class="legend">
+      <span style="color:red;">■</span> Ghế đã đặt &nbsp;&nbsp;
+      <span style="color:#ccc;">■</span> Ghế trống &nbsp;&nbsp;
+      <span style="color:#00bfff;">■</span> Ghế bạn chọn
+    </div>
+  </div>
+
+  <label for="price">Giá vé (VNĐ):</label>
+  <input type="number" id="price" readonly>
+
+  <button id="createTemplate">Đặt vé</button>
+  <button onclick="window.location.href='dashboard-khachhang.html'">Quay lại Trang chủ</button>
+
+  <div id="message"></div>
+</div>
+
+<script>
+const movieSelect = document.getElementById('movieSelect');
+const showtimeSelect = document.getElementById('showtimeSelect');
+const movieInfo = document.getElementById('movieInfo');
+const showtimeInfo = document.getElementById('showtimeInfo');
+const roomInfo = document.getElementById('roomInfo');
+const seatMapContainer = document.getElementById('seatMapContainer');
+const seatMap = document.getElementById('seatMap');
+const priceInput = document.getElementById('price');
+const message = document.getElementById('message');
+const customerNameInput = document.getElementById('customerName');
+
+let selectedMovie = null;
+let selectedShowtime = null;
+let selectedRoom = null;
+let bookedSeats = [];
+let basePrice = 0; // giá 1 vé
+
+// Load danh sách phim
+fetch('http://localhost:2802/movies.json')
+  .then(res => res.json())
+  .then(movies => {
+    movies.forEach(movie => {
+      const opt = document.createElement('option');
+      opt.value = movie.id;
+      opt.textContent = movie.name;
+      movieSelect.appendChild(opt);
+    });
+  });
+
+movieSelect.addEventListener('change', () => {
+  const movieId = movieSelect.value;
+  showtimeSelect.innerHTML = '<option value="">-- Chọn giờ chiếu --</option>';
+  showtimeInfo.style.display = 'none';
+  roomInfo.style.display = 'none';
+  seatMapContainer.style.display = 'none';
+  selectedShowtime = null;
+  selectedRoom = null;
+  if (!movieId) { movieInfo.style.display = 'none'; selectedMovie = null; return; }
+
+  fetch('http://localhost:2802/movies.json')
+    .then(res => res.json())
+    .then(movies => {
+      selectedMovie = movies.find(m => String(m.id) === String(movieId));
+      if (selectedMovie) {
+        movieInfo.innerHTML = `<strong>Thời lượng:</strong> ${selectedMovie.duration} phút<br>
+                               <strong>Thể loại:</strong> ${selectedMovie.genre}`;
+        movieInfo.style.display = 'block';
+      }
+    });
+
+  fetch('http://localhost:2802/api/showtimes')
+    .then(res => res.json())
+    .then(showtimes => {
+      const filtered = showtimes.filter(s => String(s.movieId) === String(movieId));
+      filtered.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st.id;
+        opt.textContent = `${st.date} - ${st.startTime}`;
+        showtimeSelect.appendChild(opt);
+      });
+    });
+});
+
+showtimeSelect.addEventListener('change', () => {
+  const showtimeId = showtimeSelect.value;
+  roomInfo.style.display = 'none';
+  seatMapContainer.style.display = 'none';
+  selectedRoom = null;
+  if (!showtimeId) { showtimeInfo.style.display = 'none'; return; }
+
+  fetch(`http://localhost:2802/api/showtimes/${showtimeId}`)
+    .then(res => res.json())
+    .then(st => {
+      selectedShowtime = st;
+      showtimeInfo.innerHTML = `<strong>Ngày:</strong> ${st.date}<br>
+                                <strong>Giờ bắt đầu:</strong> ${st.startTime}<br>
+                                <strong>Giờ kết thúc:</strong> ${st.endTime}`;
+      showtimeInfo.style.display = 'block';
+      basePrice = st.price || 0; // lưu giá 1 vé
+      priceInput.value = basePrice;
+
+      return fetch(`http://localhost:2802/api/templates?showtimeId=${showtimeId}`)
+        .then(res => res.json())
+        .then(data => {
+          bookedSeats = data.flatMap(t => t.seats || []);
+          return fetch(`http://localhost:2802/api/rooms/${st.roomId}`);
+        });
+    })
+    .then(res => res.json())
+    .then(room => {
+      selectedRoom = room;
+      roomInfo.innerHTML = `<strong>Phòng:</strong> ${room.roomName} (${room.type})<br>
+                            <strong>Vị trí:</strong> ${room.location}<br>
+                            <strong>Số ghế:</strong> ${room.seatCount}`;
+      roomInfo.style.display = 'block';
+      renderSeatLayout(room.seatLayout);
+      seatMapContainer.style.display = 'block';
+    });
+});
+
+function renderSeatLayout(seatLayout) {
+  seatMap.innerHTML = '';
+  const screen = document.createElement('div');
+  screen.className = 'screen';
+  screen.innerText = 'MÀN HÌNH CHIẾU PHIM';
+  seatMap.appendChild(screen);
+
+  seatLayout.forEach((rowSeats, rIndex) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const rowLabel = document.createElement('div');
+    rowLabel.className = 'row-label';
+    rowLabel.innerText = String.fromCharCode(65 + rIndex);
+    row.appendChild(rowLabel);
+
+    rowSeats.forEach((seatLabel, cIndex) => {
+      const seat = document.createElement('div');
+      seat.className = 'seat';
+      const seatCode = String.fromCharCode(65 + rIndex) + (cIndex + 1);
+      seat.setAttribute('data-label', seatCode);
+      if (bookedSeats.includes(seatCode)) {
+        seat.classList.add('booked');
+      } else {
+        seat.addEventListener('click', () => {
+          seat.classList.toggle('selected');
+          updateTotalPrice();
+        });
+      }
+      row.appendChild(seat);
+    });
+
+    seatMap.appendChild(row);
+    const numberRow = document.createElement('div');
+    numberRow.className = 'number-row';
+    rowSeats.forEach((_, cIndex) => {
+      const num = document.createElement('span');
+      num.innerText = cIndex + 1;
+      numberRow.appendChild(num);
+    });
+    seatMap.appendChild(numberRow);
+  });
+}
+
+// Cập nhật giá vé theo số ghế chọn
+function updateTotalPrice() {
+  const selectedSeatsCount = document.querySelectorAll('.seat.selected').length;
+  priceInput.value = basePrice * selectedSeatsCount;
+}
+
+document.getElementById('createTemplate').addEventListener('click', () => {
+  message.textContent = '';
+  message.style.color = 'red';
+
+  const customerName = customerNameInput.value.trim();
+  if (!customerName) {
+    message.textContent = 'Vui lòng nhập tên khách hàng!';
+    return;
+  }
+  if (!selectedMovie || !selectedShowtime || !selectedRoom) {
+    message.textContent = 'Vui lòng chọn đủ phim và giờ chiếu!';
+    return;
+  }
+
+  const selectedSeats = Array.from(document.querySelectorAll('.seat.selected'))
+    .map(s => s.getAttribute('data-label'));
+
+  if (selectedSeats.length === 0) {
+    message.textContent = 'Vui lòng chọn ít nhất 1 ghế!';
+    return;
+  }
+
+  if (selectedSeats.some(s => bookedSeats.includes(s))) {
+    message.textContent = 'Có ghế đã bị đặt trước, vui lòng chọn lại!';
+    return;
+  }
+
+  const templateData = {
+    customerName: customerName,
+    movieId: selectedMovie.id,
+    movieName: selectedMovie.name,
+    roomId: selectedRoom.roomId,
+    roomName: selectedRoom.roomName,
+    showtimeId: selectedShowtime.id,
+    startTime: selectedShowtime.startTime,
+    date: selectedShowtime.date,
+    price: Number(priceInput.value || 0),
+    seats: selectedSeats
+  };
+
+  fetch('http://localhost:2802/api/templates', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(templateData)
+  })
+  .then(async res => {
+    const json = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(json.message || 'Đặt vé thất bại!');
+    message.style.color = '#00ff7f';
+    message.textContent = json.message || 'Đặt vé thành công!';
+  })
+  .catch(err => {
+    message.textContent = err.message || 'Lỗi khi đặt vé!';
+  });
+});
+</script>
+</body>
+</html>

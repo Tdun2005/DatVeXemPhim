@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Trang chủ Khách hàng</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #2c3e50, #34495e);
+      color: #fff;
+    }
+
+    header {
+      background: #1a252f;
+      color: white;
+      padding: 20px 20px 70px 20px;
+      text-align: center;
+      position: relative;
+      border-bottom: 4px solid #00c3ff;
+    }
+
+    header h1 {
+      margin: 10px 0 0 0;
+      font-size: 36px;
+      text-shadow: 0 0 6px #00c3ff;
+      border: 2px solid #00c3ff;
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 10px;
+    }
+
+    .greeting {
+      position: absolute;
+      bottom: 20px;
+      right: 30px;
+      font-size: 20px;
+      font-weight: bold;
+      text-shadow: 1px 1px 3px black;
+    }
+
+    nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      background: #006064;
+      padding: 30px;
+      text-align: center;
+      justify-items: center;
+    }
+
+    nav button {
+      border: none;
+      padding: 20px 12px;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #fff;
+      cursor: pointer;
+      transition: 0.3s;
+      width: 100%;
+    }
+
+    nav button:nth-child(1) {
+      background: #ff9800;
+    }
+    nav button:nth-child(1):hover {
+      background: #e65100;
+    }
+
+    nav button:nth-child(2) {
+      background: #4caf50;
+    }
+    nav button:nth-child(2):hover {
+      background: #1b5e20;
+    }
+
+    nav button:nth-child(3) {
+      background: #2196f3;
+    }
+    nav button:nth-child(3):hover {
+      background: #0d47a1;
+    }
+
+    .content {
+      padding: 20px 40px 40px 40px;
+      background: rgba(255,255,255,0.05);
+      min-height: 400px;
+      font-size: 18px;
+    }
+
+    .movie-card {
+      display: flex;
+      margin-bottom: 30px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+      overflow: hidden;
+    }
+
+    .movie-card img {
+      width: 310px;
+      height: auto;
+      object-fit: cover;
+    }
+
+    .movie-info {
+      padding: 16px;
+      flex: 1;
+    }
+
+    .movie-info h2 {
+      margin-top: 0;
+      color: #00e5ff;
+      text-shadow: 1px 1px 2px black;
+    }
+
+    .movie-info p {
+      margin: 8px 0;
+    }
+
+    .logout {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 14px 22px;
+      background: #e53935;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #ff1744;
+      transition: 0.3s;
+    }
+
+    .logout:hover {
+      background: #b71c1c;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>TRANG CHỦ CỦA KHÁCH HÀNG</h1>
+    <div class="greeting" id="greeting">Xin chào!</div>
+  </header>
+
+  <nav>
+    <button onclick="window.location.href='xem-lichchieu.html'">Xem lịch chiếu</button>
+    <button onclick="window.location.href='datve-phim.html'">Đặt vé xem phim</button>
+    <button onclick="window.location.href='xem-ls-datve.html'">Xem lịch sử đặt vé</button>
+  </nav>
+
+  <div class="content" id="movieContainer">
+    <h2>📽️ Danh sách phim</h2>
+  </div>
+
+  <button class="logout" onclick="window.location.href='login.html'">Đăng xuất</button>
+
+  <script>
+    const loggedUser = JSON.parse(localStorage.getItem('loggedUser'));
+    if (loggedUser && loggedUser.fullName) {
+      document.getElementById('greeting').textContent = `Xin chào ${loggedUser.fullName}!`;
+    }
+
+    async function loadMovies() {
+      const container = document.getElementById('movieContainer');
+
+      try {
+        const res = await fetch('http://localhost:2802/movies.json');
+        const movies = await res.json();
+
+        movies.forEach(movie => {
+          const card = document.createElement('div');
+          card.className = 'movie-card';
+
+          card.innerHTML = `
+            <img src="../images/ảnh/${movie.poster}" alt="Poster">
+            <div class="movie-info">
+              <h2>${movie.name}</h2>
+              <p><strong>Mã phim:</strong> ${movie.code}</p>
+              <p><strong>Đạo diễn:</strong> ${movie.director}</p>
+              <p><strong>Diễn viên:</strong> ${movie.actors.join(', ')}</p>
+              <p><strong>Thể loại:</strong> ${movie.genre}</p>
+              <p><strong>Thời lượng:</strong> ${movie.duration} phút</p>
+              <p><strong>Ngôn ngữ:</strong> ${movie.language}</p>
+              <p><strong>Truyền tải:</strong> ${movie.type}</p>
+              <p><strong>Khởi chiếu:</strong> ${movie.releaseDate}</p>
+              <p><strong>Số suất chiếu:</strong> ${movie.showCount}</p>
+              <p><strong>Mô tả:</strong> ${movie.description}</p>
+            </div>
+          `;
+
+          container.appendChild(card);
+        });
+      } catch (err) {
+        console.error('❌ Không thể tải dữ liệu phim:', err);
+      }
+    }
+
+    loadMovies();
+  </script>
+</body>
+</html>

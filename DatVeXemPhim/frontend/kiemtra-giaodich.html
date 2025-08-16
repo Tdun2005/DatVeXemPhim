@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Kiểm tra giao dịch</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    color: white;
+    text-align: center;
+  }
+  h1 {
+    font-size: 42px;
+    font-weight: bold;
+    margin-top: 20px;
+    padding: 10px;
+    border: 3px solid #00ffcc;
+    display: inline-block;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    text-shadow: 2px 2px 5px black;
+  }
+  table {
+    width: 90%;
+    margin: 20px auto;
+    border-collapse: collapse;
+    background: rgba(0,0,0,0.3);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 12px;
+    border-bottom: 1px solid #00ffcc;
+  }
+  th {
+    background-color: rgba(0, 0, 0, 0.5);
+    font-size: 18px;
+  }
+  tr:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .total {
+    font-size: 24px;
+    font-weight: bold;
+    margin: 20px 0;
+    color: #00ffcc;
+    text-shadow: 1px 1px 4px black;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 18px;
+    background: #00ffcc;
+    color: black;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s ease;
+  }
+  button:hover {
+    background: #ffcc00;
+    transform: scale(1.05);
+  }
+</style>
+</head>
+<body>
+
+<h1>KIỂM TRA GIAO DỊCH</h1>
+
+<div class="total" id="totalPrice">Tổng tiền: 0 VND</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID Vé</th>
+      <th>Khách hàng</th>
+      <th>Tên phim</th>
+      <th>Phòng chiếu</th>
+      <th>Ngày</th>
+      <th>Giờ</th>
+      <th>Ghế</th>
+      <th>Giá vé (VND)</th>
+    </tr>
+  </thead>
+  <tbody id="ticketTable">
+    <tr><td colspan="8">Đang tải dữ liệu...</td></tr>
+  </tbody>
+</table>
+
+<button onclick="window.location.href='dashboard-thanhtoan.html'">Quay lại trang chủ</button>
+
+<script>
+  async function loadTickets() {
+    try {
+      const res = await fetch('http://localhost:2802/api/templates');
+      const tickets = await res.json();
+
+      const table = document.getElementById('ticketTable');
+      table.innerHTML = '';
+
+      let total = 0;
+
+      if (tickets.length === 0) {
+        table.innerHTML = '<tr><td colspan="8">Không có vé nào!</td></tr>';
+        document.getElementById('totalPrice').textContent = "Tổng tiền: 0 VND";
+        return;
+      }
+
+      tickets.forEach(ticket => {
+        total += Number(ticket.price) || 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${ticket.id}</td>
+          <td>${ticket.customerName}</td>
+          <td>${ticket.movieName}</td>
+          <td>${ticket.roomName}</td>
+          <td>${ticket.date}</td>
+          <td>${ticket.startTime}</td>
+          <td>${(ticket.seats || []).join(', ')}</td>
+          <td>${(ticket.price || 0).toLocaleString()} VND</td>
+        `;
+        table.appendChild(tr);
+      });
+
+      document.getElementById('totalPrice').textContent =
+        "Tổng tiền: " + total.toLocaleString() + " VND";
+
+    } catch (err) {
+      console.error(err);
+      document.getElementById('ticketTable').innerHTML =
+        '<tr><td colspan="8">Lỗi tải dữ liệu!</td></tr>';
+    }
+  }
+
+  loadTickets();
+</script>
+
+</body>
+</html>

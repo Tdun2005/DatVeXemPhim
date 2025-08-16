@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Chỉnh sửa phòng chiếu phim</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+    }
+
+    header {
+      background: #283593;
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 36px;
+      text-shadow: 0 0 6px #0ff;
+      border: 3px solid #0ff;
+      display: inline-block;
+      padding: 10px 30px;
+      border-radius: 12px;
+    }
+
+    .container {
+      padding: 40px;
+      background-color: #ffffffd9;
+      max-width: 1000px;
+      margin: 40px auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .seat-map {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .screen {
+      background: #000;
+      color: white;
+      padding: 8px;
+      border-radius: 5px;
+      width: 60%;
+      margin: 10px auto;
+    }
+
+    .row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .row-label {
+      position: absolute;
+      left: -30px;
+      font-weight: bold;
+      font-size: 18px;
+      top: 4px;
+    }
+
+    .seat {
+      width: 30px;
+      height: 30px;
+      background: #ccc;
+      margin: 3px;
+      border-radius: 4px;
+      cursor: move;
+      position: relative;
+    }
+
+    .seat:hover::after {
+      content: attr(data-label);
+      position: absolute;
+      top: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #283593;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .number-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 4px;
+      margin-bottom: 15px;
+    }
+
+    .number-row span {
+      width: 30px;
+      text-align: center;
+      font-weight: bold;
+      margin: 3px;
+    }
+
+    .actions {
+      margin-top: 30px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .btn {
+      padding: 14px 24px;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: white;
+      transition: 0.3s;
+    }
+
+    .btn-confirm {
+      background: #4caf50;
+    }
+
+    .btn-confirm:hover {
+      background: #2e7d32;
+    }
+
+    .btn-back {
+      background: #e53935;
+    }
+
+    .btn-back:hover {
+      background: #b71c1c;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CHỈNH SỬA PHÒNG CHIẾU</h1>
+  </header>
+
+  <div class="container">
+    <div class="form-group">
+      <label for="roomSelect">Chọn ID phòng chiếu cần sửa:</label>
+      <select id="roomSelect" onchange="loadRoomData()"></select>
+    </div>
+
+    <div id="roomForm" style="display:none;">
+      <div class="form-group">
+        <label for="roomName">Tên phòng chiếu:</label>
+        <input type="text" id="roomName">
+      </div>
+
+      <div class="form-group">
+        <label for="location">Vị trí:</label>
+        <input type="text" id="location">
+      </div>
+
+      <div class="form-group">
+        <label for="type">Loại phòng:</label>
+        <select id="type">
+          <option value="2D">2D</option>
+          <option value="3D">3D</option>
+          <option value="IMAX">IMAX</option>
+          <option value="VIP">VIP</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="seatCount">Số lượng ghế:</label>
+        <input type="number" id="seatCount">
+      </div>
+
+      <div class="form-group">
+        <label for="status">Trạng thái:</label>
+        <select id="status">
+          <option value="active">Đang hoạt động</option>
+          <option value="maintenance">Đang bảo trì</option>
+          <option value="paused">Đang tạm ngưng</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="startTime">Thời gian bắt đầu:</label>
+        <input type="time" id="startTime">
+      </div>
+
+      <div class="form-group">
+        <label for="endTime">Thời gian kết thúc:</label>
+        <input type="time" id="endTime">
+      </div>
+
+      <div class="seat-map" id="seatMap"></div>
+      
+      <div style="text-align:center; margin: 20px 0;">
+  <button onclick="addNewSeatRow()" style="padding: 10px 20px; font-size: 16px; background-color: #1976d2; color: white; border: none; border-radius: 6px; cursor: pointer;">
+    ➕ Thêm hàng ghế mới
+  </button>
+</div>
+
+      <div class="actions">
+        <button class="btn btn-confirm" onclick="saveRoomChanges()">Lưu thay đổi</button>
+        <button class="btn btn-back" onclick="window.location.href='quanly-thongtin-rap.html'">Quay lại Quản lý thông tin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  let currentSeatLayout = [];
+
+  async function fetchRooms() {
+    const res = await fetch('http://localhost:2802/api/rooms');
+    return await res.json();
+  }
+
+  async function loadRoomData() {
+    const roomId = document.getElementById('roomSelect').value;
+    if (!roomId) return;
+
+    const res = await fetch('http://localhost:2802/api/rooms/' + roomId);
+    const room = await res.json();
+
+    currentSeatLayout = room.seatLayout || [];
+
+    document.getElementById('roomForm').style.display = 'block';
+    document.getElementById('roomName').value = room.roomName;
+    document.getElementById('location').value = room.location;
+    document.getElementById('type').value = room.type;
+    document.getElementById('status').value = room.status;
+    document.getElementById('startTime').value = room.startTime;
+    document.getElementById('endTime').value = room.endTime;
+    document.getElementById('seatCount').value = room.seatCount;
+
+    renderSeats(currentSeatLayout);
+  }
+
+  function renderSeats(layout) {
+    const seatMap = document.getElementById('seatMap');
+    seatMap.innerHTML = '';
+
+    const screen = document.createElement('div');
+    screen.className = 'screen';
+    screen.innerText = 'MÀN HÌNH CHIẾU PHIM';
+    seatMap.appendChild(screen);
+
+    layout.forEach((rowSeats, rIndex) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.rowIndex = rIndex;
+
+      const label = document.createElement('div');
+      label.className = 'row-label';
+      label.innerText = String.fromCharCode(65 + rIndex);
+      row.appendChild(label);
+
+      // Nếu hàng có ghế thì render ghế như bình thường
+if (rowSeats.length > 0) {
+  rowSeats.forEach((seatLabel, seatIndex) => {
+    const seat = document.createElement('div');
+    seat.className = 'seat';
+    seat.setAttribute('data-label', seatLabel);
+    seat.draggable = true;
+
+    seat.addEventListener('dragstart', () => {
+      draggedSeat = { label: seatLabel, row: rIndex, index: seatIndex };
+    });
+
+    seat.addEventListener('dragend', () => {
+      draggedSeat = null;
+    });
+
+    row.appendChild(seat);
+  });
+} else {
+  // Nếu hàng rỗng, thêm 1 chỗ drop để kéo ghế vào
+  const dropZone = document.createElement('div');
+  dropZone.className = 'seat';
+  dropZone.style.background = '#f1f1f1';
+  dropZone.style.border = '2px dashed #aaa';
+  dropZone.innerText = '+';
+  dropZone.style.color = '#888';
+  dropZone.style.fontSize = '20px';
+  dropZone.style.display = 'flex';
+  dropZone.style.alignItems = 'center';
+  dropZone.style.justifyContent = 'center';
+
+  row.appendChild(dropZone);
+}
+
+      row.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+
+      row.addEventListener('drop', () => {
+  if (draggedSeat && draggedSeat.row !== rIndex) {
+    const oldLabel = draggedSeat.label;
+    const newRowLabel = String.fromCharCode(65 + rIndex); // A, B, C...
+    const newSeatIndex = currentSeatLayout[rIndex].length + 1;
+    const newLabel = newRowLabel + newSeatIndex;
+
+    // Cập nhật layout: xoá ghế cũ
+    currentSeatLayout[draggedSeat.row].splice(draggedSeat.index, 1);
+    
+    // Thêm ghế mới với label mới
+    currentSeatLayout[rIndex].push(newLabel);
+
+    // Lọc bỏ hàng trống
+    currentSeatLayout = currentSeatLayout.filter(row => row.length > 0);
+    
+    // Render lại layout
+    renderSeats(currentSeatLayout);
+
+    // Cập nhật tổng ghế
+    let total = currentSeatLayout.reduce((sum, row) => sum + row.length, 0);
+    document.getElementById('seatCount').value = total;
+  }
+});
+
+      seatMap.appendChild(row);
+
+      const numberRow = document.createElement('div');
+      numberRow.className = 'number-row';
+      rowSeats.forEach((_, index) => {
+        const num = document.createElement('span');
+        num.innerText = index + 1;
+        numberRow.appendChild(num);
+      });
+      seatMap.appendChild(numberRow);
+    });
+  }
+
+  async function saveRoomChanges() {
+    const roomId = document.getElementById('roomSelect').value;
+    const updatedRoom = {
+      roomName: document.getElementById('roomName').value,
+      location: document.getElementById('location').value,
+      type: document.getElementById('type').value,
+      seatCount: Number(document.getElementById('seatCount').value),
+      seatLayout: currentSeatLayout,
+      status: document.getElementById('status').value,
+      startTime: document.getElementById('startTime').value,
+      endTime: document.getElementById('endTime').value
+    };
+
+    const res = await fetch('http://localhost:2802/api/rooms/' + roomId, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedRoom)
+    });
+
+    const result = await res.json();
+    alert(result.message);
+  }
+
+  window.onload = async () => {
+    const rooms = await fetchRooms();
+    const roomSelect = document.getElementById('roomSelect');
+    roomSelect.innerHTML = '<option value="">-- Chọn phòng chiếu --</option>';
+    rooms.forEach(room => {
+      const option = document.createElement('option');
+      option.value = room.roomId;
+      option.textContent = `${room.roomId} - ${room.roomName}`;
+      roomSelect.appendChild(option);
+    });
+  }
+
+  let draggedSeat = null;
+
+  document.getElementById('seatCount').addEventListener('input', () => {
+  const newCount = parseInt(document.getElementById('seatCount').value);
+  if (!Number.isInteger(newCount) || newCount <= 0) return;
+
+  const seatsPerRow = 14;
+  let flatSeats = currentSeatLayout.flat();
+
+  // Bổ sung thêm ghế nếu thiếu
+  while (flatSeats.length < newCount) {
+    const index = flatSeats.length;
+    const rowIndex = Math.floor(index / seatsPerRow);
+    const seatNumber = (index % seatsPerRow) + 1;
+    flatSeats.push(`${String.fromCharCode(65 + rowIndex)}${seatNumber}`);
+  }
+
+  // Cắt bớt ghế nếu dư
+  flatSeats = flatSeats.slice(0, newCount);
+
+  // Chia lại thành layout mới
+  const newLayout = [];
+  const totalRows = Math.ceil(newCount / seatsPerRow);
+  for (let i = 0; i < totalRows; i++) {
+    const row = [];
+    for (let j = 0; j < seatsPerRow; j++) {
+      const index = i * seatsPerRow + j;
+      if (index >= flatSeats.length) break;
+      row.push(`${String.fromCharCode(65 + i)}${j + 1}`);
+    }
+    newLayout.push(row);
+  }
+
+  currentSeatLayout = newLayout;
+  renderSeats(currentSeatLayout);
+});
+function addNewSeatRow() {
+  const nextRowIndex = currentSeatLayout.length;
+  currentSeatLayout.push([]); // Thêm hàng rỗng
+
+  // Không cập nhật seatCount vì chưa có ghế
+  renderSeats(currentSeatLayout);
+}
+
+</script>
+</body>
+</html>

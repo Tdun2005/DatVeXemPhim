@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Trang chủ Nhân viên Quản lý</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+    }
+
+    header {
+      background: #283593;
+      color: white;
+      padding: 20px 20px 70px 20px; /* Hạ thấp tiêu đề một tí */
+      text-align: center;
+      position: relative;
+    }
+
+    header h1 {
+      margin: 10px 0 0 0;
+      font-size: 36px;
+      text-shadow: 0 0 6px #0ff;
+    }
+
+    .greeting {
+      position: absolute;
+      bottom: 20px;
+      right: 30px;
+      font-size: 20px;
+      color: #fff;
+      text-shadow: 1px 1px 2px black;
+      font-weight: bold;
+    }
+
+    nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      background: #00796b;
+      padding: 30px;
+      text-align: center;
+    }
+
+    nav button {
+      background: #4db6ac;
+      border: none;
+      padding: 16px 12px;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      cursor: pointer;
+      transition: 0.3s;
+      width: 100%;
+    }
+
+    nav button:hover {
+      background: #004d40;
+    }
+
+    .content {
+      padding: 20px 40px 40px 40px;
+      background: #ffffffd9;
+      min-height: 400px;
+      font-size: 18px;
+    }
+
+    .content h2 {
+      margin-top: 0;
+      margin-bottom: 30px;
+    }
+
+    .movie-card {
+      display: flex;
+      margin-bottom: 30px;
+      background: #e0f2f1;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .movie-card img {
+      width: 310px;
+      height: auto;
+      object-fit: cover;
+    }
+
+    .movie-info {
+      padding: 16px;
+      flex: 1;
+    }
+
+    .movie-info h2 {
+      margin-top: 0;
+    }
+
+    .logout {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 14px 22px;
+      background: #e53935;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #ff1744;
+      transition: 0.3s;
+    }
+
+    .logout:hover {
+      background: #b71c1c;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: #f1f1f1;
+      color: #333;
+      font-size: 15px;
+    }
+
+    footer a {
+      color: #0d47a1;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>TRANG CHỦ CỦA NHÂN VIÊN QUẢN LÝ RẠP PHIM</h1>
+    <div class="greeting">Xin chào quản lý!</div>
+  </header>
+
+  <nav>
+    <button onclick="window.location.href='them-phim.html'">Thêm phim</button>
+    <button onclick="window.location.href='sua-phim.html'">Sửa phim</button>
+    <button onclick="window.location.href='xoa-phim.html'">Xóa phim</button>
+    <button onclick="window.location.href='quanly-ve.html'">Quản lý vé người dùng</button>
+    <button onclick="window.location.href='quanly-thongtin-rap.html'">Quản lý thông tin rạp</button>
+    <button onclick="window.location.href='quanly-nguoidung.html'">Quản lý người dùng</button>
+    <button onclick="window.location.href='quanly-lichchieu.html'">Quản lý lịch chiếu</button>
+  </nav>
+
+  <div class="content" id="movieContainer">
+    <h2>📽️ Danh sách phim</h2>
+  </div>
+
+  <button class="logout" onclick="window.location.href='login.html'">Đăng xuất</button>
+
+  <footer>
+    Mọi thông tin xin liên hệ
+    <a href="https://www.facebook.com/bach1902.205" target="_blank">Nguyễn Khắc Tuấn Bách</a>
+  </footer>
+
+  <script>
+    async function loadMovies() {
+      const container = document.getElementById('movieContainer');
+
+      try {
+        const res = await fetch('http://localhost:2802/movies.json');
+        const movies = await res.json();
+
+        movies.forEach(movie => {
+          const card = document.createElement('div');
+          card.className = 'movie-card';
+
+          card.innerHTML = `
+            <img src="../images/ảnh/${movie.poster}" alt="Poster">
+            <div class="movie-info">
+              <h2>${movie.name}</h2>
+              <p><strong>Mã phim:</strong> ${movie.code}</p>
+              <p><strong>Đạo diễn:</strong> ${movie.director}</p>
+              <p><strong>Diễn viên:</strong> ${movie.actors.join(', ')}</p>
+              <p><strong>Thể loại:</strong> ${movie.genre}</p>
+              <p><strong>Thời lượng:</strong> ${movie.duration} phút</p>
+              <p><strong>Ngôn ngữ:</strong> ${movie.language}</p>
+              <p><strong>Truyền tải:</strong> ${movie.type}</p>
+              <p><strong>Khởi chiếu:</strong> ${movie.releaseDate}</p>
+              <p><strong>Số suất chiếu:</strong> ${movie.showCount}</p>
+              <p><strong>Mô tả:</strong> ${movie.description}</p>
+            </div>
+          `;
+
+          container.appendChild(card);
+        });
+      } catch (err) {
+        console.error('❌ Không thể tải dữ liệu phim:', err);
+      }
+    }
+
+    loadMovies();
+  </script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Tìm kiếm / Lọc phòng chiếu</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+    }
+    header {
+      background: #283593;
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 36px;
+      text-shadow: 0 0 6px #0ff;
+      border: 3px solid #0ff;
+      display: inline-block;
+      padding: 10px 30px;
+      border-radius: 12px;
+    }
+    .container {
+      padding: 40px;
+      background-color: #ffffffd9;
+      max-width: 1000px;
+      margin: 40px auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .filters label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 5px;
+    }
+    .filters input, .filters select {
+      padding: 6px 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: 1px solid #283593;
+    }
+    .room-card {
+      border: 2px solid #283593;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+      background: white;
+    }
+    .room-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .btn-back {
+      background: #e53935;
+      margin-top: 30px;
+      padding: 14px 24px;
+      font-size: 18px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: white;
+      transition: 0.3s;
+    }
+    .btn-back:hover {
+      background: #b71c1c;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TÌM KIẾM / LỌC PHÒNG CHIẾU</h1>
+  </header>
+
+  <div class="container">
+    <div class="filters">
+      <div>
+        <label for="locationInput">Nhập vị trí:</label>
+        <input type="text" id="locationInput" placeholder="VD: tầng 2, khu A...">
+      </div>
+      <div>
+        <label for="typeInput">Chọn loại phòng:</label>
+        <select id="typeInput">
+          <option value="">Tất cả</option>
+          <option value="VIP">VIP</option>
+          <option value="IMAX">IMAX</option>
+          <option value="3D">3D</option>
+          <option value="2D">2D</option>
+        </select>
+      </div>
+      <div>
+        <label for="statusInput">Trạng thái:</label>
+        <select id="statusInput">
+          <option value="">Tất cả</option>
+          <option value="active">Đang hoạt động</option>
+          <option value="maintenance">Đang bảo trì</option>
+          <option value="paused">Tạm ngưng</option>
+        </select>
+      </div>
+      <div>
+        <label for="startTimeInput">Thời gian mở:</label>
+        <input type="time" id="startTimeInput">
+      </div>
+      <div>
+        <label for="endTimeInput">Thời gian đóng:</label>
+        <input type="time" id="endTimeInput">
+      </div>
+      <div>
+        <label for="seatCountInput">Số ghế:</label>
+        <input type="number" id="seatCountInput" min="1" placeholder="VD: 94">
+      </div>
+    </div>
+
+    <div id="roomsList">Đang tải dữ liệu...</div>
+
+    <button class="btn-back" onclick="window.location.href='quanly-thongtin-rap.html'">Quay lại</button>
+  </div>
+
+  <script>
+    let allRooms = [];
+
+    async function loadRooms() {
+      try {
+        const res = await fetch('http://localhost:2802/api/rooms');
+        if (!res.ok) throw new Error('Không tải được danh sách phòng!');
+        allRooms = await res.json();
+        renderRooms(allRooms);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('roomsList').innerHTML = '<p>Lỗi tải dữ liệu!</p>';
+      }
+    }
+
+    function renderRooms(rooms) {
+      const list = document.getElementById('roomsList');
+      list.innerHTML = '';
+
+      if (!rooms || rooms.length === 0) {
+        list.innerHTML = '<p>Không có phòng chiếu nào!</p>';
+        return;
+      }
+
+      rooms.forEach(room => {
+        const card = document.createElement('div');
+        card.className = 'room-card';
+        card.innerHTML = `
+          <div class="room-header">
+            <span>${escapeHtml(room.roomName)} | Loại: ${escapeHtml(room.type)} | ID: ${escapeHtml(String(room.roomId))}</span>
+          </div>
+          <p><b>Vị trí:</b> ${escapeHtml(room.location || '')}</p>
+          <p><b>Số ghế:</b> ${escapeHtml(String(room.seatCount || '0'))}</p>
+          <p><b>Số hàng ghế:</b> ${room.seatLayout ? room.seatLayout.length : 0}</p>
+          <p><b>Trạng thái:</b> ${escapeHtml(room.status || '')}</p>
+          <p><b>Giờ mở:</b> ${escapeHtml(room.startTime || '')}</p>
+          <p><b>Giờ đóng:</b> ${escapeHtml(room.endTime || '')}</p>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      if (str === undefined || str === null) return '';
+      return String(str).replace(/[&<>"']/g, m => (
+        {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;'}[m]
+      ));
+    }
+
+    function applyFilters() {
+      let filtered = [...allRooms];
+      const locationVal = document.getElementById('locationInput').value.trim().toLowerCase();
+      const typeVal = document.getElementById('typeInput').value;
+      const statusVal = document.getElementById('statusInput').value;
+      const startVal = document.getElementById('startTimeInput').value;
+      const endVal = document.getElementById('endTimeInput').value;
+      const seatVal = document.getElementById('seatCountInput').value;
+
+      if (locationVal) {
+        filtered = filtered.filter(r => (r.location || '').toLowerCase().includes(locationVal));
+      }
+      if (typeVal) {
+        filtered = filtered.filter(r => r.type === typeVal);
+      }
+      if (statusVal) {
+        filtered = filtered.filter(r => r.status === statusVal);
+      }
+      if (startVal) {
+        filtered = filtered.filter(r => r.startTime === startVal);
+      }
+      if (endVal) {
+        filtered = filtered.filter(r => r.endTime === endVal);
+      }
+      if (seatVal) {
+        filtered = filtered.filter(r => String(r.seatCount) === seatVal);
+      }
+
+      renderRooms(filtered);
+    }
+
+    document.querySelectorAll('#locationInput, #typeInput, #statusInput, #startTimeInput, #endTimeInput, #seatCountInput')
+      .forEach(input => {
+        input.addEventListener('input', applyFilters);
+        input.addEventListener('change', applyFilters);
+      });
+
+    loadRooms();
+  </script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Xem lịch chiếu</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #0d1b2a, #1b263b, #415a77);
+      color: #fff;
+    }
+    header {
+      text-align: center;
+      padding: 20px;
+      font-size: 42px;
+      font-weight: bold;
+      color: white;
+      -webkit-text-stroke: 2px #00b4d8;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.7);
+    }
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 20px;
+    }
+    .movie-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid #00b4d8;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      padding: 20px;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    .movie-card img {
+      width: 220px;
+      height: 320px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 3px solid #00b4d8;
+      background-color: #000;
+    }
+    .movie-info {
+      flex: 1;
+    }
+    .movie-info h2 {
+      margin: 0;
+      font-size: 32px;
+      color: #ffd60a;
+      font-weight: bold;
+      text-shadow: 1px 1px 4px rgba(0,0,0,0.8);
+    }
+    .movie-details {
+      font-size: 18px;
+      margin: 10px 0;
+      line-height: 1.6;
+    }
+    .showtime-list {
+      margin-top: 15px;
+      background: rgba(0, 180, 216, 0.15);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .showtime-item {
+      padding: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      font-size: 17px;
+    }
+    .showtime-item:last-child {
+      border-bottom: none;
+    }
+    .showtime-item strong {
+      color: #ffb703;
+    }
+    .back-btn {
+      display: block;
+      width: 250px;
+      margin: 30px auto;
+      padding: 15px;
+      text-align: center;
+      background: #d90429;
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.3s;
+    }
+    .back-btn:hover {
+      background: #ef233c;
+    }
+  </style>
+</head>
+<body>
+  <header>XEM LỊCH CHIẾU</header>
+  <div class="container" id="showtimes-container">
+    <!-- Nội dung sẽ được render bằng JS -->
+  </div>
+
+  <a href="dashboard-khachhang.html" class="back-btn">⬅ Quay lại trang chủ</a>
+
+  <script>
+    async function fetchData(url) {
+      const res = await fetch(url);
+      return res.json();
+    }
+
+    async function loadShowtimes() {
+      const [showtimes, movies, rooms] = await Promise.all([
+        fetchData('http://localhost:2802/api/showtimes'),
+        fetchData('http://localhost:2802/movies.json'),
+        fetchData('http://localhost:2802/api/rooms')
+      ]);
+
+      const movieMap = {};
+      movies.forEach(m => {
+        movieMap[m.id] = m;
+      });
+
+      const roomMap = {};
+      rooms.forEach(r => {
+        roomMap[r.roomId] = r;
+      });
+
+      const grouped = {};
+      showtimes.forEach(s => {
+        if (!grouped[s.movieId]) grouped[s.movieId] = [];
+        grouped[s.movieId].push(s);
+      });
+
+      const container = document.getElementById('showtimes-container');
+      container.innerHTML = '';
+
+      for (const movieId in grouped) {
+        const movie = movieMap[movieId];
+        if (!movie) continue;
+
+        const showtimeList = grouped[movieId]
+          .map(s => {
+            const room = roomMap[s.roomId];
+            return `
+              <div class="showtime-item">
+                <div><strong>Ngày chiếu:</strong> ${s.date}</div>
+                <div><strong>Giờ bắt đầu:</strong> ${s.startTime} - <strong>Giờ kết thúc:</strong> ${s.endTime}</div>
+                <div><strong>Phòng chiếu:</strong> ${room ? room.roomName : 'Không xác định'}</div>
+                <div><strong>Giá vé:</strong> ${s.price.toLocaleString()} VNĐ</div>
+              </div>
+            `;
+          })
+          .join('');
+
+        container.innerHTML += `
+          <div class="movie-card">
+            <img src="http://localhost:2802/images/ảnh/${movie.poster}" alt="${movie.name}">
+            <div class="movie-info">
+              <h2>${movie.name}</h2>
+              <div class="movie-details">
+                <div><strong>Thể loại:</strong> ${movie.genre}</div>
+                <div><strong>Đạo diễn:</strong> ${movie.director}</div>
+                <div><strong>Diễn viên:</strong> ${movie.actors.join(', ')}</div>
+                <div><strong>Thời lượng:</strong> ${movie.duration} phút</div>
+                <div><strong>Ngôn ngữ:</strong> ${movie.language}</div>
+                <div><strong>Loại:</strong> ${movie.type}</div>
+                <div><strong>Ngày phát hành:</strong> ${movie.releaseDate}</div>
+                <div><strong>Mô tả:</strong> ${movie.description}</div>
+              </div>
+              <div class="showtime-list">
+                <h3>Các suất chiếu:</h3>
+                ${showtimeList}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    loadShowtimes();
+  </script>
+</body>
+</html>

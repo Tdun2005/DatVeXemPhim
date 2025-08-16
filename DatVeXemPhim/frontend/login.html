@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng nhập hệ thống</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #ffcccc, #ccffff, #ccccff, #ffe6cc);
+            animation: gradient 15s ease infinite;
+            background-size: 500% 500%;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #fff;
+        }
+
+        @keyframes gradient {
+            0% {background-position: 0% 50%;}
+            25% {background-position: 50% 50%;}
+            50% {background-position: 100% 50%;}
+            75% {background-position: 50% 50%;}
+            100% {background-position: 0% 50%;}
+        }
+
+        .container {
+            width: 700px;
+            margin: 30px auto;
+            padding: 50px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            box-shadow: 0 0 25px #fff;
+            animation: shine 2s infinite alternate;
+        }
+
+        @keyframes shine {
+            0% { box-shadow: 0 0 15px #f0f, 0 0 20px #0ff; }
+            100% { box-shadow: 0 0 25px #0f0, 0 0 30px #ff0; }
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 40px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: white;
+            text-shadow: 0 0 4px #0ff, 0 0 10px #0ff;
+    }
+
+
+        label {
+            display: block;
+            margin: 14px 0 6px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            font-size: 17px;
+        }
+
+        .captcha-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .captcha {
+            flex: 1;
+            font-size: 22px;
+            padding: 12px 20px;
+            background: #333;
+            border: 2px dashed #0ff;
+            border-radius: 6px;
+            user-select: none;
+            text-align: center;
+        }
+
+        .captcha-input {
+            flex: 2;
+        }
+
+        .captcha-input input {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 17px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .nav-buttons button {
+            flex: 1;
+            margin: 0 5px;
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .btn-forgot {
+            background-color: orange;
+            color: black;
+        }
+
+        .btn-register {
+            background-color: red;
+            color: white;
+        }
+
+        button.btn-login {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 18px;
+            background: #0f0;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ĐĂNG NHẬP HỆ THỐNG</h1>
+
+        <form id="loginForm">
+            <label>Nhập tên đăng nhập:</label>
+            <input type="text" id="username" required>
+
+            <label>Nhập mật khẩu:</label>
+            <input type="password" id="password" required>
+
+            <label>Mã captcha:</label>
+            <div class="captcha-container">
+                <div class="captcha" id="captchaCode">0000</div>
+                <div class="captcha-input">
+                    <input type="text" id="captchaInput" required placeholder="Nhập mã captcha">
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <button type="button" class="btn-forgot" onclick="window.location.href='forgot-password.html'">Quên mật khẩu</button>
+                <button type="button" class="btn-register" onclick="window.location.href='register.html'">Đăng ký</button>
+            </div>
+
+            <button type="submit" class="btn-login">Đăng nhập</button>
+        </form>
+    </div>
+
+    <script>
+        const captchaCode = document.getElementById('captchaCode');
+        const loginForm = document.getElementById('loginForm');
+
+        function generateCaptcha() {
+            return Math.floor(1000 + Math.random() * 9000).toString();
+        }
+
+        function updateCaptcha() {
+            captchaCode.textContent = generateCaptcha();
+        }
+
+        updateCaptcha();
+        setInterval(updateCaptcha, 8000);
+
+        loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const captchaInput = document.getElementById('captchaInput').value;
+
+            if (captchaInput !== captchaCode.textContent) {
+                alert('Mã captcha sai!');
+                return;
+            }
+
+            // ✅ Tài khoản đặc biệt: auto đăng nhập (khỏi cần backend luôn)
+            if (username === 'nguyenbach123' && password === '123456bA@') {
+                alert('Đăng nhập thành công (Nhân viên quản lý)!');
+                window.location.href = 'dashboard-nhanvien.html';
+                return;
+            }
+
+            if (username === 'hongnhung123' && password === '123456bA@') {
+                alert('Đăng nhập thành công (Hệ thống thanh toán)!');
+                window.location.href = 'dashboard-thanhtoan.html';
+                return;
+            }
+
+            try {
+                const res = await fetch('http://localhost:2802/api/login', {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const result = await res.json();
+
+                if (res.status === 200) {
+                    alert('Đăng nhập thành công (Khách hàng)!');
+                    window.location.href = 'dashboard-khachhang.html';
+                } else {
+                    alert(result.message || 'Đăng nhập thất bại!');
+                }
+            } catch (err) {
+                alert('Lỗi kết nối server!');
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>

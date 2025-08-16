@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Tạo phòng chiếu phim mới</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+    }
+
+    header {
+      background: #283593;
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 36px;
+      text-shadow: 0 0 6px #0ff;
+      border: 3px solid #0ff;
+      display: inline-block;
+      padding: 10px 30px;
+      border-radius: 12px;
+    }
+
+    .container {
+      padding: 40px;
+      background-color: #ffffffd9;
+      max-width: 1000px;
+      margin: 40px auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .seat-map {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .screen {
+      background: #000;
+      color: white;
+      padding: 8px;
+      border-radius: 5px;
+      width: 60%;
+      margin: 10px auto;
+    }
+
+    .row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .row-label {
+      position: absolute;
+      left: -30px;
+      font-weight: bold;
+      font-size: 18px;
+      top: 4px;
+    }
+
+    .seat {
+      width: 30px;
+      height: 30px;
+      background: #ccc;
+      margin: 3px;
+      border-radius: 4px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .seat:hover::after {
+      content: attr(data-label);
+      position: absolute;
+      top: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #283593;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .number-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 4px;
+      margin-bottom: 15px;
+    }
+
+    .number-row span {
+      width: 30px;
+      text-align: center;
+      font-weight: bold;
+      margin: 3px;
+    }
+
+    .actions {
+      margin-top: 30px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .btn {
+      padding: 14px 24px;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: white;
+      transition: 0.3s;
+    }
+
+    .btn-confirm {
+      background: #4caf50;
+    }
+
+    .btn-confirm:hover {
+      background: #2e7d32;
+    }
+
+    .btn-back {
+      background: #e53935;
+    }
+
+    .btn-back:hover {
+      background: #b71c1c;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TẠO PHÒNG CHIẾU PHIM MỚI</h1>
+  </header>
+
+  <div class="container">
+    <div class="form-group">
+      <label for="roomId">Nhập ID phòng chiếu:</label>
+      <input type="number" id="roomId">
+    </div>
+
+    <div class="form-group">
+      <label for="roomName">Nhập tên phòng chiếu:</label>
+      <input type="text" id="roomName">
+    </div>
+
+    <div class="form-group">
+      <label for="location">Nhập vị trí phòng chiếu:</label>
+      <input type="text" id="location">
+    </div>
+
+    <div class="form-group">
+      <label for="type">Chọn loại phòng chiếu:</label>
+      <select id="type">
+        <option value="2D">2D</option>
+        <option value="3D">3D</option>
+        <option value="IMAX">IMAX</option>
+        <option value="VIP">VIP</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="seatCount">Nhập số lượng ghế:</label>
+      <input type="number" id="seatCount" min="1" onchange="renderSeats()">
+    </div>
+
+    <div class="seat-map" id="seatMap"></div>
+
+    <div class="form-group">
+      <label for="status">Trạng thái phòng chiếu:</label>
+      <select id="status">
+        <option value="active">Đang hoạt động</option>
+        <option value="maintenance">Đang bảo trì</option>
+        <option value="paused">Tạm ngưng</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="startTime">Thời gian bắt đầu:</label>
+      <input type="time" id="startTime">
+    </div>
+
+    <div class="form-group">
+      <label for="endTime">Thời gian kết thúc:</label>
+      <input type="time" id="endTime">
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-confirm" onclick="confirmAddRoom()">Thêm phòng chiếu</button>
+      <button class="btn btn-back" onclick="window.location.href='quanly-thongtin-rap.html'">Quay lại trang thông tin rạp</button>
+    </div>
+  </div>
+
+  <script>
+    let currentSeatLayout = [];
+
+    function renderSeats() {
+      const seatMap = document.getElementById('seatMap');
+      const seatCount = parseInt(document.getElementById('seatCount').value);
+      seatMap.innerHTML = '';
+      currentSeatLayout = [];
+
+      if (isNaN(seatCount) || seatCount < 1) return;
+
+      const screen = document.createElement('div');
+      screen.className = 'screen';
+      screen.innerText = 'MÀN HÌNH CHIẾU PHIM';
+      seatMap.appendChild(screen);
+
+      const seatsPerRow = 14;
+      const totalRows = Math.ceil(seatCount / seatsPerRow);
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+      for (let r = 0; r < totalRows; r++) {
+        const row = document.createElement('div');
+        row.className = 'row';
+
+        const rowLabel = document.createElement('div');
+        rowLabel.className = 'row-label';
+        rowLabel.innerText = alphabet[r] || '?';
+        row.appendChild(rowLabel);
+
+        const rowSeats = [];
+
+        for (let c = 0; c < seatsPerRow; c++) {
+          const seatIndex = r * seatsPerRow + c;
+          if (seatIndex >= seatCount) break;
+
+          const seatLabel = `${alphabet[r]}${c + 1}`;
+          const seat = document.createElement('div');
+          seat.className = 'seat';
+          seat.setAttribute('data-label', seatLabel);
+          row.appendChild(seat);
+
+          rowSeats.push(seatLabel);
+        }
+
+        currentSeatLayout.push(rowSeats);
+        seatMap.appendChild(row);
+
+        const numberRow = document.createElement('div');
+        numberRow.className = 'number-row';
+        for (let c = 0; c < seatsPerRow && (r * seatsPerRow + c) < seatCount; c++) {
+          const num = document.createElement('span');
+          num.innerText = c + 1;
+          numberRow.appendChild(num);
+        }
+        seatMap.appendChild(numberRow);
+      }
+    }
+
+    async function confirmAddRoom() {
+      if (!confirm('Xác nhận thêm phòng chiếu?')) return;
+
+      const room = {
+        id: Number(document.getElementById('roomId').value),
+        name: document.getElementById('roomName').value,
+        location: document.getElementById('location').value,
+        type: document.getElementById('type').value,
+        seatCount: Number(document.getElementById('seatCount').value),
+        seatLayout: currentSeatLayout,
+        status: document.getElementById('status').value,
+        startTime: document.getElementById('startTime').value,
+        endTime: document.getElementById('endTime').value
+      };
+
+      const res = await fetch('http://localhost:2802/api/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(room)
+      });
+
+      const data = await res.json();
+      alert(data.message);
+
+      if (res.ok) window.location.href = 'quanly-thongtin-rap.html';
+    }
+  </script>
+</body>
+</html>

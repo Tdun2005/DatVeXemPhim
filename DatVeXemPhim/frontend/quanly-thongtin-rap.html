@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quản lý thông tin rạp</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+    }
+
+    header {
+      background: #283593;
+      color: white;
+      padding: 20px 20px 70px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    header h1 {
+      margin: 10px 0 0 0;
+      font-size: 40px;
+      text-shadow: 0 0 6px #0ff;
+    }
+
+    .content {
+      padding: 50px 20px;
+      background: #ffffffd9;
+      min-height: 400px;
+      font-size: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      padding: 20px 30px;
+      border-radius: 10px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #fff;
+      cursor: pointer;
+      width: 400px;
+      transition: 0.3s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .btn1 { background: #4db6ac; }
+    .btn1:hover { background: #00796b; }
+
+    .btn2 { background: #64b5f6; }
+    .btn2:hover { background: #1976d2; }
+
+    .btn3 { background: #f06292; }
+    .btn3:hover { background: #c2185b; }
+
+    .btn4 { background: #9575cd; }
+    .btn4:hover { background: #512da8; }
+
+    .btn7 { background: #e57373; }
+    .btn7:hover { background: #c62828; }
+
+    .btn8 { background: #90a4ae; }
+    .btn8:hover { background: #455a64; }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: #f1f1f1;
+      color: #333;
+      font-size: 15px;
+    }
+
+    footer a {
+      color: #0d47a1;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>QUẢN LÝ THÔNG TIN RẠP</h1>
+  </header>
+
+  <div class="content">
+    <button class="btn btn1" onclick="window.location.href='tao-phongchieu.html'">Tạo phòng chiếu phim mới</button>
+    <button class="btn btn2" onclick="window.location.href='chinh-sua-phongchieu.html'">Chỉnh sửa phòng chiếu phim</button>
+    <button class="btn btn3" onclick="window.location.href='xoa-phongchieu.html'">Xóa phòng chiếu phim chỉ định</button>
+    <button class="btn btn4" onclick="window.location.href='xem-ds-phongchieu.html'">Xem danh sách phòng chiếu</button>
+    <button class="btn btn7" onclick="window.location.href='timkiem-loc-phongchieu.html'">Tìm kiếm / Lọc phòng chiếu</button>
+    <button class="btn btn8" onclick="window.location.href='dashboard-nhanvien.html'">⬅ Quay lại trang chủ</button>
+  </div>
+
+  <footer>
+    Mọi thông tin xin liên hệ
+    <a href="https://www.facebook.com/bach1902.205" target="_blank">Nguyễn Khắc Tuấn Bách</a>
+  </footer>
+
+</body>
+</html>

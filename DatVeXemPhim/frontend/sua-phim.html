@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Sửa phim</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+      color: #333;
+    }
+
+    header {
+      background: #283593;
+      color: white;
+      padding: 30px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 36px;
+      text-shadow: 0 0 6px #0ff;
+    }
+
+    .container {
+      background: #ffffffd9;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 20px #999;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      font-weight: bold;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 16px;
+    }
+
+    .range-output {
+      font-weight: bold;
+      margin-bottom: 16px;
+      text-align: right;
+    }
+
+    button {
+      background-color: #00796b;
+      color: white;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+      width: 100%;
+    }
+
+    button:hover {
+      background-color: #004d40;
+    }
+
+    .back-btn {
+      background-color: #bdbdbd;
+      color: #000;
+      margin-top: 10px;
+    }
+
+    .back-btn:hover {
+      background-color: #888;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SỬA PHIM</h1>
+  </header>
+
+  <div class="container">
+    <form id="formEditMovie">
+      <label for="movieId">Chọn ID phim cần sửa:</label>
+      <select id="movieId" required>
+        <option value="">-- Chọn ID phim --</option>
+      </select>
+
+      <label for="movieName">Tên phim:</label>
+      <input type="text" id="movieName" required />
+
+      <label for="movieCode">Mã phim:</label>
+      <input type="text" id="movieCode" required />
+
+      <label for="poster">Tên file ảnh poster:</label>
+      <input type="text" id="poster" required />
+
+      <label for="showCount">Số suất chiếu:</label>
+      <input type="number" id="showCount" min="1" required />
+
+      <label for="director">Đạo diễn:</label>
+      <input type="text" id="director" required />
+
+      <label for="actors">Diễn viên:</label>
+      <input type="text" id="actors" placeholder="Cách nhau bởi dấu phẩy..." required />
+
+      <label for="genre">Thể loại:</label>
+      <select id="genre" required>
+        <option value="">-- Chọn thể loại --</option>
+        <option>Hành động</option>
+        <option>Phiêu lưu</option>
+        <option>Tội phạm</option>
+        <option>Hài</option>
+        <option>Kinh dị</option>
+        <option>Khoa học viễn tưởng</option>
+        <option>Miền Tây</option>
+        <option>Chiến tranh</option>
+        <option>Lịch sử</option>
+      </select>
+
+      <label for="duration">Thời lượng (phút):</label>
+      <input type="range" id="duration" min="30" max="400" value="120" />
+      <div class="range-output">Thời lượng: <span id="durationValue">120</span> phút</div>
+
+      <label for="language">Ngôn ngữ:</label>
+      <select id="language" required>
+        <option value="">-- Chọn ngôn ngữ --</option>
+        <option>Tiếng Việt</option>
+        <option>Tiếng Anh</option>
+      </select>
+
+      <label for="type">Cách thức truyền tải:</label>
+      <select id="type" required>
+        <option value="">-- Chọn cách thức --</option>
+        <option>Phụ đề tiếng Việt</option>
+        <option>Lồng tiếng</option>
+      </select>
+
+      <label for="release">Ngày khởi chiếu:</label>
+      <input type="date" id="release" required />
+
+      <label for="description">Mô tả:</label>
+      <textarea id="description" rows="4" required></textarea>
+
+      <button type="submit">Sửa phim</button>
+    </form>
+
+    <button class="back-btn" onclick="window.location.href='dashboard-nhanvien.html'">Quay về trang chủ</button>
+  </div>
+
+  <script>
+    const movieIdSelect = document.getElementById('movieId');
+    const durationSlider = document.getElementById('duration');
+    const durationValue = document.getElementById('durationValue');
+    let movies = [];
+
+    durationSlider.addEventListener('input', () => {
+      durationValue.textContent = durationSlider.value;
+    });
+
+    async function loadMovies() {
+      try {
+        const res = await fetch('http://localhost:2802/movies.json');
+        movies = await res.json();
+
+        // Đổ danh sách ID phim
+        movies.forEach(movie => {
+          const option = document.createElement('option');
+          option.value = movie.id;
+          option.textContent = `${movie.id} - ${movie.name}`;
+          movieIdSelect.appendChild(option);
+        });
+      } catch (err) {
+        alert('🚫 Không thể tải danh sách phim!');
+        console.error(err);
+      }
+    }
+
+    // Khi chọn phim -> đổ dữ liệu vào form
+    movieIdSelect.addEventListener('change', () => {
+      const movieId = Number(movieIdSelect.value);
+      if (!movieId) return;
+
+      const movie = movies.find(m => m.id === movieId);
+      if (!movie) return;
+
+      document.getElementById('movieName').value = movie.name;
+      document.getElementById('movieCode').value = movie.code;
+      document.getElementById('poster').value = movie.poster;
+      document.getElementById('showCount').value = movie.showCount;
+      document.getElementById('director').value = movie.director;
+      document.getElementById('actors').value = movie.actors.join(', ');
+      document.getElementById('genre').value = movie.genre;
+      document.getElementById('duration').value = movie.duration;
+      durationValue.textContent = movie.duration;
+      document.getElementById('language').value = movie.language;
+      document.getElementById('type').value = movie.type;
+      document.getElementById('release').value = movie.releaseDate;
+      document.getElementById('description').value = movie.description;
+    });
+
+    document.getElementById('formEditMovie').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const movie = {
+        id: Number(document.getElementById('movieId').value),
+        name: document.getElementById('movieName').value,
+        code: document.getElementById('movieCode').value,
+        poster: document.getElementById('poster').value,
+        showCount: Number(document.getElementById('showCount').value),
+        director: document.getElementById('director').value,
+        actors: document.getElementById('actors').value.split(',').map(a => a.trim()),
+        genre: document.getElementById('genre').value,
+        duration: Number(document.getElementById('duration').value),
+        language: document.getElementById('language').value,
+        type: document.getElementById('type').value,
+        releaseDate: document.getElementById('release').value,
+        description: document.getElementById('description').value
+      };
+
+      try {
+        const res = await fetch(`http://localhost:2802/api/movies/${movie.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(movie)
+        });
+
+        const result = await res.json();
+
+        if (res.status === 200) {
+          alert('✅ Sửa phim thành công!');
+        } else {
+          alert('❌ ' + result.message);
+        }
+      } catch (err) {
+        alert('🚫 Lỗi kết nối server!');
+        console.error(err);
+      }
+    });
+
+    // Load danh sách phim ngay khi mở trang
+    loadMovies();
+  </script>
+</body>
+</html>

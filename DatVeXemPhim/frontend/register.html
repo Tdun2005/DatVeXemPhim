@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng ký tài khoản</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #ffcccc, #ccffff, #ccccff, #ffe6cc);
+            animation: gradient 15s ease infinite;
+            background-size: 500% 500%;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #fff;
+        }
+
+        @keyframes gradient {
+            0% {background-position: 0% 50%;}
+            25% {background-position: 50% 50%;}
+            50% {background-position: 100% 50%;}
+            75% {background-position: 50% 50%;}
+            100% {background-position: 0% 50%;}
+        }
+
+        .container {
+            width: 700px;
+            margin: 30px auto;
+            padding: 50px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            box-shadow: 0 0 25px #fff;
+            animation: shine 2s infinite alternate;
+        }
+
+        @keyframes shine {
+            0% { box-shadow: 0 0 15px #f0f, 0 0 20px #0ff; }
+            100% { box-shadow: 0 0 25px #0f0, 0 0 30px #ff0; }
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 40px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-shadow: 0 0 6px #fff, 0 0 12px #0ff;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 6px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            font-size: 17px;
+        }
+
+        .captcha-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .captcha {
+            font-size: 22px;
+            padding: 12px 20px;
+            background: #333;
+            border: 2px dashed #0ff;
+            border-radius: 6px;
+            user-select: none;
+            text-align: center;
+            min-width: 90px;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 18px;
+            margin-top: 12px;
+        }
+
+        .btn-register {
+            background: #0f0;
+        }
+
+        .btn-back {
+            background: #f00;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ĐĂNG KÝ TÀI KHOẢN</h1>
+        <form id="registerForm">
+            <label>Nhập Họ và tên đầy đủ:</label>
+            <input type="text" id="fullName" required title="Phải nhập ít nhất 2 từ tiếng Việt">
+
+            <label>Email:</label>
+            <input type="email" id="email" required>
+
+            <label>Ngày sinh:</label>
+            <input type="date" id="dob" required>
+
+            <label>Quê quán:</label>
+            <select id="province" required>
+                <option value="">-- Chọn tỉnh/thành phố --</option>
+                <option>Hà Nội</option>
+                <option>TP. Hồ Chí Minh</option>
+                <option>Đà Nẵng</option>
+                <option>Hải Phòng</option>
+                <option>Cần Thơ</option>
+                <option>Thừa Thiên Huế</option>
+                <option>Bình Dương</option>
+                <option>Khánh Hòa</option>
+                <option>Lâm Đồng</option>
+                <option>Thanh Hóa</option>
+                <option>Nghệ An</option>
+                <option>Quảng Ninh</option>
+                <option>... (các tỉnh khác)</option>
+            </select>
+
+            <label>Ảnh đại diện:</label>
+            <input type="file" accept="image/*">
+
+            <label>Tên đăng nhập:</label>
+            <input type="text" id="username" required>
+
+            <label>Mật khẩu:</label>
+            <input type="password" id="password" required>
+
+            <label>Nhập lại mật khẩu:</label>
+            <input type="password" id="confirmPassword" required>
+
+            <label>Mã captcha:</label>
+            <div class="captcha-container">
+                <div class="captcha" id="captchaCode">1234</div>
+                <input type="text" id="captchaInput" required placeholder="Nhập mã captcha">
+            </div>
+
+            <button type="submit" class="btn-register">Đăng ký</button>
+            <button type="button" class="btn-back" onclick="window.location.href='login.html'">Quay lại Đăng nhập</button>
+        </form>
+    </div>
+
+    <script>
+        const captchaCode = document.getElementById('captchaCode');
+        const registerForm = document.getElementById('registerForm');
+
+        function generateCaptcha() {
+            return Math.floor(1000 + Math.random() * 9000).toString();
+        }
+
+        function isOver16(dob) {
+            const birthDate = new Date(dob);
+            const today = new Date();
+            const age = today.getFullYear() - birthDate.getFullYear();
+            return age > 16 || (age === 16 && today >= new Date(birthDate.setFullYear(birthDate.getFullYear() + 16)));
+        }
+
+        function checkPasswordStrength(pwd) {
+            return pwd.length >= 6 && /[A-Z]/.test(pwd) && /[0-9]/.test(pwd);
+        }
+
+        function isVietnameseName(name) {
+            return name.trim().split(/\s+/).length >= 2;
+        }
+
+        function updateCaptcha() {
+            captchaCode.textContent = generateCaptcha();
+        }
+
+        updateCaptcha();
+        setInterval(updateCaptcha, 9000);
+
+        registerForm.addEventListener("submit", async function(e) {
+            e.preventDefault();
+
+            const fullName = document.getElementById("fullName").value.trim();
+            const dob = document.getElementById("dob").value;
+            const pwd = document.getElementById("password").value;
+            const confirmPwd = document.getElementById("confirmPassword").value;
+            const captchaInput = document.getElementById("captchaInput").value;
+            const username = document.getElementById("username").value;
+
+            if (!isVietnameseName(fullName)) {
+                alert("Họ và tên phải có ít nhất 2 từ tiếng Việt!");
+                return;
+            }
+
+            if (!isOver16(dob)) {
+                alert("Phải đủ 16 tuổi trở lên!");
+                return;
+            }
+
+            if (!checkPasswordStrength(pwd)) {
+                alert("Mật khẩu phải có ít nhất 6 ký tự, bao gồm chữ hoa và số!");
+                return;
+            }
+
+            if (pwd !== confirmPwd) {
+                alert("Mật khẩu không khớp!");
+                return;
+            }
+
+            if (captchaInput !== captchaCode.textContent) {
+                alert("Mã captcha sai!");
+                return;
+            }
+
+            const confirm = window.confirm("Xác nhận đăng ký?");
+            if (!confirm) return;
+
+            const userData = {
+                fullName,
+                email: document.getElementById("email").value,
+                dob,
+                province: document.getElementById("province").value,
+                username,
+                password: pwd
+            };
+
+            try {
+                const res = await fetch('http://localhost:2802/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+
+                const result = await res.json();
+
+                if (res.status === 201) {
+                    alert("Đăng ký thành công!");
+                    window.location.href = 'login.html';
+                } else {
+                    alert(result.message || "Có lỗi xảy ra!");
+                }
+            } catch (err) {
+                alert("Lỗi kết nối server!");
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>

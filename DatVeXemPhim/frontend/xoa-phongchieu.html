@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Xóa phòng chiếu phim chỉ định</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+    }
+
+    header {
+      background: #283593;
+      color: white;
+      padding: 20px 20px 70px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    header h1 {
+      margin: 10px 0 0 0;
+      font-size: 38px;
+      text-shadow: 0 0 6px #0ff;
+      border: 2px solid #2196f3;
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 10px;
+    }
+
+    .content {
+      padding: 40px 20px;
+      background: #ffffffd9;
+      min-height: 400px;
+      font-size: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+      align-items: center;
+    }
+
+    label {
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    select, input, textarea {
+      padding: 10px;
+      font-size: 16px;
+      width: 350px;
+      border: 2px solid #2196f3;
+      border-radius: 6px;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    .btn {
+      border: none;
+      padding: 15px 25px;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #fff;
+      cursor: pointer;
+      width: 300px;
+      transition: 0.3s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .btn-delete { background: #e57373; }
+    .btn-delete:hover { background: #c62828; }
+
+    .btn-back { background: #90a4ae; }
+    .btn-back:hover { background: #455a64; }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: #f1f1f1;
+      color: #333;
+      font-size: 15px;
+    }
+
+    footer a {
+      color: #0d47a1;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>XÓA PHÒNG CHIẾU PHIM CHỈ ĐỊNH</h1>
+  </header>
+
+  <div class="content">
+    <div>
+      <label for="roomId">Chọn ID phòng chiếu phim cần xóa:</label><br>
+      <select id="roomId">
+        <option value="">-- Chọn phòng chiếu --</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="reason">Nhập lý do xóa phòng chiếu phim này:</label><br>
+      <textarea id="reason" rows="4" placeholder="Nhập lý do..."></textarea>
+    </div>
+
+    <div>
+      <label for="deleteDate">Chọn ngày xóa phòng chiếu phim:</label><br>
+      <input type="date" id="deleteDate">
+    </div>
+
+    <button class="btn btn-delete" onclick="confirmDelete()">Xóa phòng chiếu phim</button>
+    <button class="btn btn-back" onclick="window.location.href='quanly-thongtin-rap.html'">⬅ Quay lại trang Quản lý</button>
+  </div>
+
+  <footer>
+    Mọi thông tin xin liên hệ
+    <a href="https://www.facebook.com/bach1902.205" target="_blank">Nguyễn Khắc Tuấn Bách</a>
+  </footer>
+
+  <script>
+  // Load danh sách roomId từ API
+  fetch('http://localhost:2802/api/rooms')
+    .then(response => {
+      if (!response.ok) throw new Error('Không lấy được danh sách phòng!');
+      return response.json();
+    })
+    .then(data => {
+      const select = document.getElementById('roomId');
+      data.forEach(room => {
+        const opt = document.createElement('option');
+        opt.value = room.roomId;
+        opt.textContent = room.roomId;
+        select.appendChild(opt);
+      });
+    })
+    .catch(err => {
+      console.error('Lỗi tải danh sách phòng chiếu:', err);
+      alert('Không thể tải danh sách phòng chiếu!');
+    });
+
+  function confirmDelete() {
+    const roomId = document.getElementById('roomId').value;
+    const reason = document.getElementById('reason').value.trim();
+    const deleteDate = document.getElementById('deleteDate').value;
+
+    if (!roomId) return alert('Vui lòng chọn ID phòng chiếu!');
+    if (!reason) return alert('Vui lòng nhập lý do xóa!');
+    if (!deleteDate) return alert('Vui lòng chọn ngày xóa!');
+
+    if (confirm(`Bạn có chắc muốn xóa phòng chiếu "${roomId}" không?`)) {
+      fetch(`http://localhost:2802/api/rooms/${roomId}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason, deleteDate })
+      })
+        .then(res => {
+          if (!res.ok) throw new Error('Xóa thất bại!');
+          return res.json();
+        })
+        .then(data => {
+          alert(data.message || `Đã xóa phòng chiếu ${roomId} thành công!`);
+          window.location.reload();
+        })
+        .catch(err => {
+          console.error('Lỗi khi xóa phòng:', err);
+          alert('Có lỗi xảy ra khi xóa phòng chiếu!');
+        });
+    }
+  }
+</script>
+
+</body>
+</html>

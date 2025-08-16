@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Quản lý lịch chiếu</title>
+<style>
+    body {
+        background-color: #121212;
+        color: white;
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+    h1 {
+        text-align: center;
+        border: 2px solid #00aaff;
+        padding: 10px;
+        margin: 20px auto;
+        width: fit-content;
+        border-radius: 5px;
+    }
+    h2 {
+        color: #00aaff;
+        margin-left: 20px;
+    }
+    label {
+        display: block;
+        margin: 15px 20px 5px;
+        font-weight: bold;
+    }
+    select, input, button {
+        margin-left: 20px;
+        padding: 8px;
+        font-size: 14px;
+        border-radius: 4px;
+        border: 1px solid #00aaff;
+        background-color: #1e1e1e;
+        color: white;
+    }
+    button {
+        background-color: #00aaff;
+        border: none;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+    button:hover {
+        background-color: #0088cc;
+    }
+    .info-box {
+        margin-left: 20px;
+        padding: 10px;
+        border-left: 3px solid #00aaff;
+        background-color: #1e1e1e;
+        width: fit-content;
+    }
+</style>
+</head>
+<body>
+
+<h1>Quản lý lịch chiếu</h1>
+<h2>Thiết lập lịch chiếu phim</h2>
+
+<label for="movieSelect">Chọn phim cần thiết lập lịch chiếu:</label>
+<select id="movieSelect">
+    <option value="">-- Chọn phim --</option>
+</select>
+
+<div id="movieInfo" class="info-box" style="display:none;"></div>
+
+<label for="roomSelect">Chọn phòng chiếu phim phù hợp:</label>
+<select id="roomSelect">
+    <option value="">-- Chọn phòng --</option>
+</select>
+
+<div id="roomInfo" class="info-box" style="display:none;"></div>
+
+<label for="showDate">Chọn ngày chiếu:</label>
+<input type="date" id="showDate">
+
+<label for="showtime">Nhập giờ bắt đầu (24h):</label>
+<input type="time" id="showtime">
+
+<label for="price">Giá vé (VND):</label>
+<input type="number" id="price" min="0" value="0">
+
+<br>
+<button id="confirmBtn">Xác nhận thêm lịch chiếu</button>
+<button onclick="window.location.href='dashboard-nhanvien.html'">Quay lại trang chủ</button>
+
+<script>
+const movieSelect = document.getElementById('movieSelect');
+const roomSelect = document.getElementById('roomSelect');
+const movieInfo = document.getElementById('movieInfo');
+const roomInfo = document.getElementById('roomInfo');
+const showtimeInput = document.getElementById('showtime');
+const showDateInput = document.getElementById('showDate');
+const priceInput = document.getElementById('price');
+
+let selectedRoom = null;
+let selectedMovie = null;
+
+// helper: add minutes to "HH:MM"
+function addMinutesToTime(time, minutes) {
+    const [h, m] = time.split(':').map(Number);
+    const total = h * 60 + m + Number(minutes);
+    const hh = String(Math.floor((total / 60) % 24)).padStart(2, '0');
+    const mm = String(total % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+}
+
+// Load movies
+fetch('http://localhost:2802/movies.json')
+    .then(res => res.json())
+    .then(movies => {
+        movies.forEach(movie => {
+            const opt = document.createElement('option');
+            opt.value = movie.id;
+            opt.textContent = movie.name;
+            movieSelect.appendChild(opt);
+        });
+    })
+    .catch(err => {
+        console.error('Lỗi khi tải movies.json', err);
+    });
+
+// Khi chọn phim
+movieSelect.addEventListener('change', () => {
+    const movieId = movieSelect.value;
+    if (!movieId) {
+        movieInfo.style.display = 'none';
+        selectedMovie = null;
+        return;
+    }
+    fetch('http://localhost:2802/movies.json')
+        .then(res => res.json())
+        .then(movies => {
+            selectedMovie = movies.find(m => String(m.id) === String(movieId));
+            if (selectedMovie) {
+                movieInfo.innerHTML = `
+                    <strong>Thời lượng:</strong> ${selectedMovie.duration} phút<br>
+                    <strong>Thể loại:</strong> ${selectedMovie.genre}
+                `;
+                movieInfo.style.display = 'block';
+            }
+        })
+        .catch(err => console.error(err));
+});
+
+// Load rooms
+fetch('http://localhost:2802/api/rooms')
+    .then(res => res.json())
+    .then(rooms => {
+        rooms.forEach(room => {
+            const opt = document.createElement('option');
+            opt.value = room.roomId;
+            opt.textContent = `${room.roomName} - ${room.location}`;
+            roomSelect.appendChild(opt);
+        });
+    })
+    .catch(err => console.error('Lỗi khi tải phòng', err));
+
+// Khi chọn phòng
+roomSelect.addEventListener('change', () => {
+    const roomId = roomSelect.value;
+    if (!roomId) {
+        roomInfo.style.display = 'none';
+        selectedRoom = null;
+        showtimeInput.min = '';
+        showtimeInput.max = '';
+        return;
+    }
+    fetch(`http://localhost:2802/api/rooms/${encodeURIComponent(roomId)}`)
+        .then(res => res.json())
+        .then(room => {
+            selectedRoom = room;
+            roomInfo.innerHTML = `
+                <strong>Giờ mở cửa:</strong> ${room.startTime}<br>
+                <strong>Giờ đóng cửa:</strong> ${room.endTime}
+            `;
+            roomInfo.style.display = 'block';
+            if (room.startTime) showtimeInput.min = room.startTime;
+            if (room.endTime) showtimeInput.max = room.endTime;
+        })
+        .catch(err => console.error(err));
+});
+
+// Xác nhận
+document.getElementById('confirmBtn').addEventListener('click', () => {
+    if (!selectedMovie || !selectedRoom) {
+        alert('Vui lòng chọn đủ phim và phòng!');
+        return;
+    }
+    const date = showDateInput.value;
+    const time = showtimeInput.value;
+    const price = Number(priceInput.value || 0);
+
+    if (!date) {
+        alert('Vui lòng chọn ngày chiếu!');
+        return;
+    }
+    if (!time) {
+        alert('Vui lòng nhập giờ chiếu!');
+        return;
+    }
+    // validate startTime within room opening hours
+    if (selectedRoom.startTime && time < selectedRoom.startTime) {
+        alert('Giờ chiếu phải sau giờ mở cửa của phòng!');
+        return;
+    }
+    // compute end time from movie duration
+    const endTime = addMinutesToTime(time, selectedMovie.duration || 0);
+    if (selectedRoom.endTime && endTime > selectedRoom.endTime) {
+        alert(`Kết thúc suất (${endTime}) vượt quá giờ đóng cửa của phòng (${selectedRoom.endTime})!`);
+        return;
+    }
+
+    const showtimeData = {
+        id: Date.now(), // tạo id đơn giản ở client (server cũng có fallback)
+        movieId: selectedMovie.id,
+        movieName: selectedMovie.name,
+        roomId: selectedRoom.roomId,
+        date: date,
+        startTime: time,
+        endTime: endTime,
+        price: price
+    };
+
+    fetch('http://localhost:2802/api/showtimes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(showtimeData)
+    })
+    .then(async res => {
+        const json = await res.json().catch(()=>({}));
+        if (!res.ok) throw new Error(json.message || 'Lỗi khi thêm lịch chiếu!');
+        alert(json.message || 'Thêm lịch chiếu thành công!');
+        // reset form
+        movieSelect.value = '';
+        roomSelect.value = '';
+        movieInfo.style.display = 'none';
+        roomInfo.style.display = 'none';
+        showDateInput.value = '';
+        showtimeInput.value = '';
+        priceInput.value = '0';
+    })
+    .catch(err => {
+        console.error(err);
+        alert(err.message || 'Lỗi khi thêm lịch chiếu!');
+    });
+});
+</script>
+
+</body>
+</html>

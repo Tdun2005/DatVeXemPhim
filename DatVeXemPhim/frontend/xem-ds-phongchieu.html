@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Xem danh sách phòng chiếu</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #fce4ec);
+    }
+
+    header {
+      background: #283593;
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 36px;
+      text-shadow: 0 0 6px #0ff;
+      border: 3px solid #0ff;
+      display: inline-block;
+      padding: 10px 30px;
+      border-radius: 12px;
+    }
+
+    .container {
+      padding: 40px;
+      background-color: #ffffffd9;
+      max-width: 1000px;
+      margin: 40px auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    h2 {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .room-card {
+      border: 2px solid #283593;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+      background: white;
+    }
+
+    .room-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: white;
+      transition: 0.3s;
+    }
+
+    .btn-detail {
+      background: #4caf50;
+    }
+
+    .btn-detail:hover {
+      background: #2e7d32;
+    }
+
+    .btn-back {
+      background: #e53935;
+      margin-top: 30px;
+      padding: 14px 24px;
+      font-size: 18px;
+    }
+
+    .btn-back:hover {
+      background: #b71c1c;
+    }
+
+    .room-details {
+  display: none;
+  margin-top: 20px; /* tăng khoảng cách với header */
+  background: #f9f9f9;
+  padding: 20px 15px 15px 60px; /* chừa bên trái rộng hơn để không đè label */
+  border-radius: 8px;
+  font-size: 15px;
+  max-width: 100%; /* cho phép chiếm hết chiều rộng container */
+  box-sizing: border-box;
+}
+
+/* đảm bảo .seat-map nằm gọn bên trong mà không đè label */
+.seat-map {
+  margin-top: 30px;
+  text-align: center;
+  padding-left: 40px; /* thêm trống bên trái */
+}
+
+    .screen {
+      background: #000;
+      color: white;
+      padding: 8px;
+      border-radius: 5px;
+      width: 60%;
+      margin: 10px auto;
+      font-weight: bold;
+    }
+
+    .row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .row-label {
+      position: absolute;
+      left: -30px;
+      font-weight: bold;
+      font-size: 18px;
+      top: 4px;
+      color: #000;
+    }
+
+    .seat {
+      width: 30px;
+      height: 30px;
+      background: #ccc;
+      margin: 3px;
+      border-radius: 4px;
+      cursor: default;
+      position: relative;
+      display: inline-block;
+    }
+
+    .seat:hover::after {
+      content: attr(data-label);
+      position: absolute;
+      top: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #283593;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .number-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 4px;
+      margin-bottom: 15px;
+    }
+
+    .number-row span {
+      width: 30px;
+      text-align: center;
+      font-weight: bold;
+      margin: 3px;
+      color: #000;
+    }
+
+    /* responsive nhỏ */
+    @media (max-width: 600px) {
+      .screen { width: 90%; }
+      .seat { width: 24px; height: 24px; }
+      .number-row span { width: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>XEM DANH SÁCH PHÒNG CHIẾU</h1>
+  </header>
+
+  <div class="container">
+    <h2>Danh sách phòng chiếu phim</h2>
+    <div id="roomsList">Đang tải dữ liệu...</div>
+
+    <button class="btn btn-back" onclick="window.location.href='quanly-thongtin-rap.html'">Quay lại trang quản lý</button>
+  </div>
+
+  <script>
+    async function loadRooms() {
+      try {
+        const res = await fetch('http://localhost:2802/api/rooms');
+        if (!res.ok) throw new Error('Không tải được danh sách phòng!');
+        const rooms = await res.json();
+
+        const list = document.getElementById('roomsList');
+        list.innerHTML = '';
+
+        if (!rooms || rooms.length === 0) {
+          list.innerHTML = '<p>Không có phòng chiếu nào!</p>';
+          return;
+        }
+
+        rooms.forEach(room => {
+          // card
+          const card = document.createElement('div');
+          card.className = 'room-card';
+
+          // header (dùng đúng keys roomId / roomName)
+          const header = document.createElement('div');
+          header.className = 'room-header';
+          header.innerHTML = `
+            <span>${escapeHtml(room.roomName)} | Loại: ${escapeHtml(room.type)} | ID: ${escapeHtml(String(room.roomId))}</span>
+            <button class="btn btn-detail" onclick="toggleDetails(${room.roomId})">Chi tiết</button>
+          `;
+
+          // details container
+          const details = document.createElement('div');
+          details.className = 'room-details';
+          details.id = `details-${room.roomId}`;
+          details.innerHTML = `
+            <p><b>Vị trí:</b> ${escapeHtml(room.location || '')}</p>
+            <p><b>Số ghế:</b> ${escapeHtml(String(room.seatCount || '0'))}</p>
+            <p><b>Trạng thái:</b> ${escapeHtml(room.status || '')}</p>
+            <p><b>Thời gian bắt đầu:</b> ${escapeHtml(room.startTime || '')}</p>
+            <p><b>Thời gian kết thúc:</b> ${escapeHtml(room.endTime || '')}</p>
+          `;
+
+          // nếu có seatLayout thì render giống y hệt trang tạo/sửa
+          if (Array.isArray(room.seatLayout)) {
+            const seatMapDiv = document.createElement('div');
+            seatMapDiv.className = 'seat-map';
+
+            // màn hình
+            const screen = document.createElement('div');
+            screen.className = 'screen';
+            screen.innerText = 'MÀN HÌNH CHIẾU PHIM';
+            seatMapDiv.appendChild(screen);
+
+            // render từng hàng
+            room.seatLayout.forEach((rowSeats, rIndex) => {
+              const row = document.createElement('div');
+              row.className = 'row';
+              row.dataset.rowIndex = rIndex;
+
+              const label = document.createElement('div');
+              label.className = 'row-label';
+              // nếu rowSeats có nhãn, lấy ký tự đầu hàng, nếu không dùng A,B,C...
+              const firstLabel = (Array.isArray(rowSeats) && rowSeats.length > 0 && typeof rowSeats[0] === 'string') ? rowSeats[0].charAt(0) : String.fromCharCode(65 + rIndex);
+              label.innerText = firstLabel;
+              row.appendChild(label);
+
+              // ghế từng ô (giữ trống nội dung, hover sẽ hiển thị data-label)
+              if (Array.isArray(rowSeats) && rowSeats.length > 0) {
+                rowSeats.forEach((seatLabel, seatIndex) => {
+                  const seat = document.createElement('div');
+                  seat.className = 'seat';
+                  seat.setAttribute('data-label', seatLabel);
+                  // không show text bên trong (giống chinh-sua)
+                  row.appendChild(seat);
+                });
+              } else {
+                // hàng rỗng: hiển thị vùng drop (như bên chinh-sua)
+                const dropZone = document.createElement('div');
+                dropZone.className = 'seat';
+                dropZone.style.background = '#f1f1f1';
+                dropZone.style.border = '2px dashed #aaa';
+                dropZone.innerText = '+';
+                dropZone.style.color = '#888';
+                dropZone.style.fontSize = '20px';
+                dropZone.style.display = 'flex';
+                dropZone.style.alignItems = 'center';
+                dropZone.style.justifyContent = 'center';
+                row.appendChild(dropZone);
+              }
+
+              seatMapDiv.appendChild(row);
+
+              // số ghế cho hàng này (1..length)
+              const numberRow = document.createElement('div');
+              numberRow.className = 'number-row';
+              const count = Array.isArray(rowSeats) ? rowSeats.length : 0;
+              for (let i = 0; i < count; i++) {
+                const num = document.createElement('span');
+                num.innerText = i + 1;
+                numberRow.appendChild(num);
+              }
+              seatMapDiv.appendChild(numberRow);
+            });
+
+            details.appendChild(seatMapDiv);
+          } // end if seatLayout
+
+          card.appendChild(header);
+          card.appendChild(details);
+          list.appendChild(card);
+        });
+      } catch (err) {
+        console.error(err);
+        document.getElementById('roomsList').innerHTML = '<p>Lỗi tải dữ liệu!</p>';
+      }
+    }
+
+    // helper: tránh XSS nếu roomName có ký tự lạ
+    function escapeHtml(str) {
+      if (str === undefined || str === null) return '';
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;'}[m]);
+      });
+    }
+
+    function toggleDetails(roomId) {
+      const details = document.getElementById(`details-${roomId}`);
+      if (!details) return;
+      details.style.display = details.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // load on start
+    loadRooms();
+  </script>
+</body>
+</html>
